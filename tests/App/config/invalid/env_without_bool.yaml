@@ -1,0 +1,5 @@
+# without the bool: processor the value would be a string
+vivace_feature_flag:
+    features:
+        broken:
+            enabled: '%env(APP_BROKEN_FLAG)%'

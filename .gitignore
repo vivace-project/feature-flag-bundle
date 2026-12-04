@@ -1,0 +1,10 @@
+# A library commits no lock file: users resolve the dependencies in their application.
+/vendor/
+/composer.lock
+/.phpunit.cache/
+/.php-cs-fixer.cache
+
+# the container caches of the test application and what Symfony 7.4+ generates when it builds them
+/tests/App/var/
+/tests/App/config/reference.php
+/tests/App/config/schema.json

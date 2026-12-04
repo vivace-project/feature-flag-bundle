@@ -1,0 +1,5 @@
+# config/services.yaml
+services:
+    App\Feature\OverridingFeatureFlagManager:
+        decorates: vivace_feature_flag.manager
+        arguments: ['@.inner']

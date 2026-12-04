@@ -1,0 +1,25 @@
+# config/services.yaml
+parameters:
+    feature_flag_default: false
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude: '../src/Entity/'
+
+    App\Controller\:
+        resource: '../src/Controller/'
+        tags: ['controller.service_arguments']
+
+    App\Service\MissionService:
+        public: true
+
+    Vivace\FeatureFlagBundle\Tests\App\Controller\:
+        resource: '../Controller/'
+        tags: ['controller.service_arguments']
+
+    Vivace\FeatureFlagBundle\Tests\App\Security\UserProvider: ~

@@ -1,0 +1,7 @@
+# config/routes.yaml
+mission_documents:
+    path: /missions/documents
+    controller: App\Controller\MissionController::documents
+    defaults:
+        _feature_enabled: ['missionDocuments', 'missionTypeContext']
+        _feature_disabled: ['legacyMode']

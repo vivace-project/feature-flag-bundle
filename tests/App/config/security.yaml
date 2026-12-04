@@ -1,0 +1,16 @@
+security:
+    password_hashers:
+        App\Entity\User: plaintext
+
+    providers:
+        users:
+            id: Vivace\FeatureFlagBundle\Tests\App\Security\UserProvider
+
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_BETA_TESTER]
+
+    firewalls:
+        main:
+            stateless: true
+            http_basic: ~
+            provider: users
