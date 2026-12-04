@@ -1,0 +1,4 @@
+vivace_feature_flag:
+    features:
+        broken:
+            enabled: 'yes'

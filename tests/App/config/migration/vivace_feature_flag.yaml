@@ -1,0 +1,21 @@
+# config/packages/vivace_feature_flag.yaml
+vivace_feature_flag:
+    features:
+        !php/const App\Service\Feature\FeatureFlags::TEST:
+            enabled: '%env(bool:default:feature_flag_default:key:test:json:APP_FEATURES)%'
+            description: 'Test'
+
+        !php/const App\Service\Feature\FeatureFlags::MISSION_DOCUMENTS:
+            enabled: '%env(bool:default:feature_flag_default:key:missionDocuments:json:APP_FEATURES)%'
+            description: 'Mission Documents'
+            # new: also enabled for these roles and groups, whatever APP_FEATURES says
+            roles: ['ROLE_BETA_TESTER']
+            groups: ['pilot']
+
+        !php/const App\Service\Feature\FeatureFlags::MISSION_TYPE_CONTEXT:
+            enabled: '%env(bool:default:feature_flag_default:key:missionTypeContext:json:APP_FEATURES)%'
+            description: 'Mission Type Context'
+
+        !php/const App\Service\Feature\FeatureFlags::MISSION_FLAGS_ICONS:
+            enabled: '%env(bool:default:feature_flag_default:key:missionFlagsIcons:json:APP_FEATURES)%'
+            description: 'Mission Flags Icons'

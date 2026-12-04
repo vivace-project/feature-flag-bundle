@@ -1,0 +1,102 @@
+# Route defaults of the tests; the controllers record whether they ran (ExecutionLog).
+route_enabled_string:
+    path: /route/enabled-string
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: toggleA
+
+route_enabled_list:
+    path: /route/enabled-list
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: [toggleA, toggleB]
+
+route_disabled_string:
+    path: /route/disabled-string
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_disabled: toggleA
+
+route_disabled_list:
+    path: /route/disabled-list
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_disabled: [toggleA, toggleB]
+
+route_enabled_and_disabled:
+    path: /route/enabled-and-disabled
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: toggleA
+        _feature_disabled: [toggleB]
+
+route_targeted:
+    path: /route/targeted
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: forAlice
+
+# class attribute toggleA, method attribute toggleB, route toggleC disabled
+route_with_attributes:
+    path: /route/with-attributes
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\ClassGatedController::classAndMethodEnabled
+    defaults:
+        _feature_disabled: toggleC
+
+route_ungated:
+    path: /route/ungated
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+
+route_invalid_type:
+    path: /route/invalid-type
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: 42
+
+route_invalid_null:
+    path: /route/invalid-null
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: ~
+
+route_invalid_empty:
+    path: /route/invalid-empty
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_disabled: []
+
+# ungated itself; config/swap_listener.yaml replaces its controller by a gated one
+route_swap:
+    path: /route/swap
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+
+route_invalid_map:
+    path: /route/invalid-map
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: { feature: toggleA }
+
+route_novaway:
+    path: /route/novaway
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _features:
+            - { feature: toggleA, enabled: true }
+
+twig_mission:
+    path: /twig/mission
+    controller: Symfony\Bundle\FrameworkBundle\Controller\TemplateController
+    defaults:
+        template: mission/index.html.twig
+
+route_switched_on_elsewhere:
+    path: /route/switched-on-elsewhere
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: switchedOnElsewhere
+
+twig_fragment:
+    path: /twig/fragment
+    controller: Symfony\Bundle\FrameworkBundle\Controller\TemplateController
+    defaults:
+        template: fragment.html.twig

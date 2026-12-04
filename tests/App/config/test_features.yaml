@@ -1,0 +1,32 @@
+# Features of the tests, next to those of the documented example (config/packages/ or config/migration/).
+vivace_feature_flag:
+    features:
+        globalOn: true
+        globalOff: false
+        withoutEnabled:
+            description: 'Long form without "enabled": disabled'
+        shortFormFromEnv: '%env(bool:default:feature_flag_default:key:shortFormFromEnv:json:APP_FEATURES)%'
+
+        # the identifier for the bundle's context provider, the UUID for App\Feature\AppFeatureContextProvider
+        forAlice:
+            users: ['alice', '0190f1a2-7b3c-7d4e-8f50-a1b2c3d4e5f6']
+        forBetaTesters:
+            roles: ['ROLE_BETA_TESTER']
+        forPilots:
+            groups: ['pilot']
+        forEveryoneAndDave:
+            enabled: true
+            users: ['dave']
+        forAllTargets:
+            users: ['carol']
+            roles: ['ROLE_SUPPORT']
+            groups: ['pilot']
+
+        CaseSensitive: true
+        'with-dash.and.dot': true
+
+        # switched per test through APP_FEATURES
+        toggleA: '%env(bool:default:feature_flag_default:key:toggleA:json:APP_FEATURES)%'
+        toggleB: '%env(bool:default:feature_flag_default:key:toggleB:json:APP_FEATURES)%'
+        toggleC: '%env(bool:default:feature_flag_default:key:toggleC:json:APP_FEATURES)%'
+        legacyMode: '%env(bool:default:feature_flag_default:key:legacyMode:json:APP_FEATURES)%'

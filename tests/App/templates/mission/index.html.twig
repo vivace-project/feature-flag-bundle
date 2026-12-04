@@ -1,0 +1,8 @@
+{% if feature_enabled('missionDocuments') %}
+    {% include 'mission/documents.html.twig' %}
+{% endif %}
+
+{% if feature_disabled('missionTypeContext') %}
+    {# fallback view #}
+    {% include 'mission/type_context_fallback.html.twig' %}
+{% endif %}

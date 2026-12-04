@@ -1,0 +1,3 @@
+vivace_feature_flag:
+    features:
+        !php/const App\Service\Feature\FeatureFlags::UNKNOWN: true

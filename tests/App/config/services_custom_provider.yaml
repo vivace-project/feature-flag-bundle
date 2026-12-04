@@ -1,0 +1,6 @@
+# config/services.yaml
+services:
+    # ... _defaults and the App\ resource as usual, which registers App\Feature\AppFeatureContextProvider
+
+    # the manager, the Twig functions and the controller gates now use the project's provider
+    Vivace\FeatureFlagBundle\FeatureContextProviderInterface: '@App\Feature\AppFeatureContextProvider'

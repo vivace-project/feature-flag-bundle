@@ -1,0 +1,3 @@
+services:
+    Vivace\FeatureFlagBundle\Tests\App\ControllerSwapListener:
+        tags: [{ name: kernel.event_listener, event: kernel.controller, method: onKernelController, priority: -10 }]

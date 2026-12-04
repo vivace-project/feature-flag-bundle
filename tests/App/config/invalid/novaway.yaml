@@ -1,0 +1,6 @@
+# the configuration of novaway/feature-flag-bundle under the new root
+vivace_feature_flag:
+    default_manager: default
+    managers:
+        default:
+            factory: 'novaway_feature_flag.factory.array'

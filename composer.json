@@ -1,0 +1,68 @@
+{
+    "name": "vivace-project/feature-flag-bundle",
+    "description": "Lean feature flags for Symfony",
+    "license": "MIT",
+    "type": "symfony-bundle",
+    "keywords": [
+        "symfony",
+        "vivace",
+        "bundle",
+        "feature flag",
+        "feature toggle"
+    ],
+    "authors": [
+        {
+            "name": "Vivace contributors",
+            "homepage": "https://github.com/vivace-project/feature-flag-bundle/graphs/contributors"
+        }
+    ],
+    "homepage": "https://vivace-project.org/",
+    "support": {
+        "issues": "https://github.com/vivace-project/feature-flag-bundle/issues",
+        "source": "https://github.com/vivace-project/feature-flag-bundle",
+        "security": "https://github.com/vivace-project/feature-flag-bundle/security/policy"
+    },
+    "require": {
+        "php": "^8.2",
+        "symfony/config": "^7.4 || ^8.0",
+        "symfony/dependency-injection": "^7.4 || ^8.0",
+        "symfony/http-kernel": "^7.4 || ^8.0"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5 || ^12.0",
+        "symfony/browser-kit": "^7.4 || ^8.0",
+        "symfony/console": "^7.4 || ^8.0",
+        "symfony/dotenv": "^7.4 || ^8.0",
+        "symfony/error-handler": "^7.4.17 || ^8.0",
+        "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/security-bundle": "^7.4 || ^8.0",
+        "symfony/twig-bundle": "^7.4 || ^8.0",
+        "symfony/uid": "^7.4 || ^8.0",
+        "symfony/yaml": "^7.4 || ^8.0",
+        "twig/twig": "^3.12"
+    },
+    "suggest": {
+        "symfony/security-bundle": "Targets features at the logged-in user and their roles (with the role hierarchy)",
+        "symfony/twig-bundle": "Adds the Twig functions feature_enabled() and feature_disabled()"
+    },
+    "autoload": {
+        "psr-4": {
+            "Vivace\\FeatureFlagBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Vivace\\FeatureFlagBundle\\Tests\\": "tests/",
+            "App\\": "tests/App/src/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
+    }
+}
