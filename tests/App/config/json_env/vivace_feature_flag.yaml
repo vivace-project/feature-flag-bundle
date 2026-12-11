@@ -1,0 +1,20 @@
+# config/packages/vivace_feature_flag.yaml
+vivace_feature_flag:
+    json_env: APP_FEATURES
+    features:
+        test:
+            enabled: false
+            description: 'Test'
+
+        missionDocuments:
+            enabled: false
+            description: 'Mission Documents'
+            users: ['user-123', 'user-456']
+            roles: ['ROLE_BETA_TESTER']
+            groups: ['pilot']
+
+        missionTypeContext:
+            enabled: true
+            description: 'Mission Type Context'
+
+        missionFlagsIcons: true

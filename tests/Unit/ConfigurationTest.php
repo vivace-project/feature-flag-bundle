@@ -30,7 +30,13 @@ final class ConfigurationTest extends TestCase
 
     public function testWithoutConfigurationThereAreNoFeatures(): void
     {
-        self::assertSame(['features' => []], self::process([]));
+        self::assertSame(['json_env' => null, 'features' => []], self::process([]));
+    }
+
+    public function testJsonEnvNamesAVariable(): void
+    {
+        self::assertSame('APP_FEATURES', self::process(['json_env' => 'APP_FEATURES'])['json_env']);
+        self::assertNull(self::process(['json_env' => null])['json_env']);
     }
 
     public function testShortForm(): void
@@ -110,6 +116,10 @@ final class ConfigurationTest extends TestCase
         yield 'option of novaway' => [['features' => ['x' => ['enabled' => true, 'options' => []]]], 'Unrecognized option "options" under "vivace_feature_flag.features.x"'];
         yield 'unknown root option' => [['default_manager' => 'default'], 'Unrecognized option "default_manager" under "vivace_feature_flag"'];
         yield 'features not a map' => [['features' => true], 'Invalid type for path "vivace_feature_flag.features". Expected "array", but got "bool"'];
+        yield 'json_env empty' => [['json_env' => ''], '"json_env" must be the name of an environment variable'];
+        yield 'json_env with a processor' => [['json_env' => 'json:APP_FEATURES'], '"json_env" must be the name of an environment variable'];
+        yield 'json_env as %env()%' => [['json_env' => '%env(APP_FEATURES)%'], '"json_env" must be the name of an environment variable'];
+        yield 'json_env not a string' => [['json_env' => 1], '"json_env" must be the name of an environment variable'];
     }
 
     /**

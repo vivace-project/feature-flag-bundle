@@ -4,7 +4,8 @@ VivaceFeatureFlagBundle
 VivaceFeatureFlagBundle adds feature flags to Symfony applications. You switch
 features on and off in the configuration, also from environment variables,
 enable them in addition for single users, roles and groups, and check them in
-PHP, in Twig, with controller attributes and with route defaults.
+PHP, in Twig, with controller attributes and with route defaults. The same
+attributes gate console commands and the admins of the Vivace admin.
 
 Feature flags are configuration, not data: they follow the lifecycle of the
 Symfony configuration (deploy, clear the cache, restart the workers). Nothing
@@ -26,6 +27,10 @@ Table of Contents
   contexts, Twig functions)
 * :doc:`Gating Controllers and Routes </gates>` (controller attributes, route
   defaults, what a gate does not cover)
+* :doc:`Gating Console Commands </console>` (attributes, a rule for many
+  commands, ``debug:feature-flags``)
+* :doc:`Gating Admins </admin>` (attributes on admin classes, a rule for many
+  admins)
 * :doc:`Extending the Bundle </extending>` (replacing or decorating the
   manager, limitations)
 * :doc:`Migrating from novaway/feature-flag-bundle </novaway-migration>`
@@ -41,11 +46,15 @@ VivaceFeatureFlagBundle requires the following:
 * optionally ``symfony/security-bundle``, to target the logged-in user and
   their roles, including the role hierarchy;
 * optionally ``twig/twig`` with ``symfony/twig-bundle``, for the Twig functions
-  ``feature_enabled()`` and ``feature_disabled()``.
+  ``feature_enabled()`` and ``feature_disabled()``;
+* optionally ``symfony/console``, for the gate of the console commands and
+  ``debug:feature-flags``;
+* optionally ``vivace-project/admin-bundle``, for the gate of the admins.
 
 Without SecurityBundle, every context is anonymous: global flags and contexts
 you pass explicitly still work. Without Twig, the bundle registers no Twig
-functions. Neither is an error.
+functions; without the console, it gates no commands; without the admin, it
+gates no admins. None of it is an error.
 
 Installation
 ------------

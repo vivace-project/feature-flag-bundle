@@ -2,8 +2,8 @@
 
 Lean feature flags for Symfony 7.4 and 8: switch features on and off in the configuration (also from environment
 variables), enable them in addition for single users, roles and groups, and check them in PHP, in Twig, with
-controller attributes and with route defaults. Flags are configuration, not data: no database, no admin UI, no
-access control.
+controller attributes and with route defaults. The same attributes gate console commands and the admins of the
+Vivace admin. Flags are configuration, not data: no database, no admin UI, no access control.
 
 `vivace-project/feature-flag-bundle` is part of [Vivace](https://vivace-project.org/), a lean, independent open-source
 ecosystem for Symfony, built from selected Sonata components and maintained for the long term. It is not one of the
@@ -14,7 +14,8 @@ core packages: it has its own repository, its own issues and its own releases, a
 - PHP 8.2 or newer (Symfony 8 itself requires PHP 8.4)
 - Symfony 7.4 or 8.x
 - Optional: `symfony/security-bundle` to target the logged-in user and their roles, `twig/twig` with
-  `symfony/twig-bundle` for the Twig functions
+  `symfony/twig-bundle` for the Twig functions, `symfony/console` for the gate of the console commands and
+  `debug:feature-flags`, `vivace-project/admin-bundle` for the gate of the admins
 
 ## Installation
 

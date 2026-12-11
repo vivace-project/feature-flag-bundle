@@ -56,7 +56,8 @@ consequences:
 The listener works for controller services (``Class::method``) and invokable
 controllers alike. Symfony's error pages are not gated.
 
-Attributes only work on HTTP controllers. On a console command, a Messenger
+Besides HTTP controllers, the attributes gate
+:doc:`console commands </console>` and :doc:`admins </admin>`. On a Messenger
 handler, a service method, a Live Component action or an API Platform
 operation they have no effect: check ``isEnabled()`` there.
 
@@ -158,6 +159,16 @@ something closed:
     The same function reached through a service, a console command, a
     Messenger message, a Live Component or an API is not gated. Where it must
     be off everywhere, check ``isEnabled()`` where it is implemented.
+
+**Commands started in code.**
+    Only the commands that the console application runs pass the gate of the
+    commands; ``$command->run()`` from another command or a service dispatches
+    no event.
+
+**The data of an admin.**
+    The gate of the admins covers the admin, not its entities: a form field, a
+    filter or an autocomplete of another admin, other controllers and an API
+    still show them.
 
 **That a route exists.**
     The router answers before the gate, for example with ``405 Method Not

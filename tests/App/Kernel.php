@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Vivace\FeatureFlagBundle\Tests\App;
 
+use Knp\Bundle\MenuBundle\KnpMenuBundle;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -19,7 +20,11 @@ use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Vivace\AdminBundle\VivaceAdminBundle;
+use Vivace\BlockBundle\VivaceBlockBundle;
 use Vivace\FeatureFlagBundle\VivaceFeatureFlagBundle;
+use Vivace\Form\Bridge\Symfony\VivaceFormBundle;
+use Vivace\Twig\Bridge\Symfony\VivaceTwigBundle;
 
 /**
  * Test application. The variant picks the bundles around the feature flag bundle:
@@ -28,9 +33,11 @@ use Vivace\FeatureFlagBundle\VivaceFeatureFlagBundle;
  *   the bundle's context provider
  * - "custom_provider": like "full", with the project's own context provider (App\Feature\AppFeatureContextProvider)
  * - "minimal": FrameworkBundle only, without security and Twig
+ * - "admin": like "full", plus VivaceAdminBundle with the admins of config/admin.yaml (the integration of the admin)
  *
- * The features come from the example of the documentation (config/packages/) or of the migration guide (config/migration/),
- * plus those of the tests (config/test_features.yaml) and further files a test passes. Each combination has its own
+ * The features come from the example of the documentation (config/packages/), its variant with the option "json_env"
+ * (config/json_env/) or the example of the migration guide (config/migration/), plus those of the tests
+ * (config/test_features.yaml) and further files a test passes. Each combination has its own
  * container cache.
  */
 final class Kernel extends BaseKernel
@@ -43,9 +50,13 @@ final class Kernel extends BaseKernel
 
     public const MINIMAL = 'minimal';
 
+    public const ADMIN = 'admin';
+
     public const DOCUMENTATION = 'packages';
 
     public const MIGRATION = 'migration';
+
+    public const JSON_ENV = 'json_env';
 
     /**
      * @param list<string> $configFiles further configuration files, relative to config/
@@ -66,6 +77,13 @@ final class Kernel extends BaseKernel
         if (self::MINIMAL !== $this->variant) {
             yield new SecurityBundle();
             yield new TwigBundle();
+        }
+        if (self::ADMIN === $this->variant) {
+            yield new KnpMenuBundle();
+            yield new VivaceBlockBundle();
+            yield new VivaceTwigBundle();
+            yield new VivaceFormBundle();
+            yield new VivaceAdminBundle();
         }
         yield new VivaceFeatureFlagBundle();
     }
@@ -108,6 +126,9 @@ final class Kernel extends BaseKernel
         if (self::CUSTOM_PROVIDER === $this->variant) {
             $container->import('config/services_custom_provider.yaml');
         }
+        if (self::ADMIN === $this->variant) {
+            $container->import('config/admin.yaml');
+        }
 
         foreach ($this->configFiles as $file) {
             $container->import('config/'.$file);
@@ -119,5 +140,8 @@ final class Kernel extends BaseKernel
         $routes->import('config/routes.yaml');
         $routes->import('config/test_routes.yaml');
         $routes->import(__DIR__.'/Controller/', 'attribute');
+        if (self::ADMIN === $this->variant) {
+            $routes->import('config/admin_routes.yaml');
+        }
     }
 }

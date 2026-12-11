@@ -30,3 +30,6 @@ vivace_feature_flag:
         toggleB: '%env(bool:default:feature_flag_default:key:toggleB:json:APP_FEATURES)%'
         toggleC: '%env(bool:default:feature_flag_default:key:toggleC:json:APP_FEATURES)%'
         legacyMode: '%env(bool:default:feature_flag_default:key:legacyMode:json:APP_FEATURES)%'
+
+        # App\Feature\ModuleCommandResolver
+        module.billing: '%env(bool:default:feature_flag_default:key:module.billing:json:APP_FEATURES)%'

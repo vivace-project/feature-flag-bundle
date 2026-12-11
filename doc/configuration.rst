@@ -146,6 +146,48 @@ gated route, a template that calls ``feature_enabled()``, a service that asks th
 manager); other pages and the error page keep working, because the bundle
 creates the manager only when a feature is checked.
 
+.. _feature-flag-json-env:
+
+One Variable for All Switches: ``json_env``
+-------------------------------------------
+
+The chain above needs a fallback parameter in every project and fails on an
+empty ``APP_FEATURES=``. With the root option ``json_env``, the defaults stay in
+the YAML, and the variable holds only what an installation switches:
+
+.. verified: tests/App/config/json_env/vivace_feature_flag.yaml
+
+.. code-block:: yaml
+
+    # config/packages/vivace_feature_flag.yaml
+    vivace_feature_flag:
+        json_env: APP_FEATURES
+        features:
+            test:
+                enabled: false
+                description: 'Test'
+
+.. code-block:: env
+
+    # .env.local
+    APP_FEATURES='{"test":true,"missionTypeContext":false}'
+
+* A feature that the variable names takes ``enabled`` from it, which must be
+  ``true`` or ``false``. Users, roles and groups stay: ``"missionDocuments":false``
+  still enables the feature for ``user-123``.
+* A feature that the variable does not name keeps ``enabled`` from the YAML. A
+  missing or empty variable counts as ``{}``.
+* Invalid JSON, anything but an object, or a value other than ``true`` and
+  ``false`` (also ``"false"``, ``0`` and ``null``) is an error when the manager
+  is created, with the same effect as above: only what checks a feature fails.
+* A name that is not configured is ignored: the variable may list a feature of
+  the next release or one that was removed, and removing a feature never breaks
+  an installation that still switches it. ``debug:feature-flags`` warns about
+  such names, because a typo would otherwise go unnoticed.
+* The value is read when the container creates the manager, like every
+  environment variable. It wins over an ``%env()%`` in ``enabled`` of the same
+  feature.
+
 Several Configuration Files
 ---------------------------
 
@@ -193,6 +235,12 @@ Checking the Configuration
     # the same with the environment variables resolved
     $ php bin/console debug:config vivace_feature_flag --resolve-env
 
+    # the values of this environment, also those of json_env (needs symfony/console)
+    $ php bin/console debug:feature-flags
+
+:ref:`debug:feature-flags <feature-flag-debug-command>` also warns about names
+in the ``json_env`` variable that are not configured.
+
 Configuration Reference
 -----------------------
 
@@ -202,6 +250,12 @@ These are all options and their defaults:
 
     # config/packages/vivace_feature_flag.yaml
     vivace_feature_flag:
+        # Name of an environment variable with a JSON object of feature names
+        # and booleans (e.g. APP_FEATURES). A name in it replaces "enabled" of
+        # that feature, read when the container creates the manager; missing or
+        # empty counts as {}, names that are not configured are ignored.
+        json_env: null
+
         # Features by name (case-sensitive, used exactly as written).
         # "name: true|false" is short for "name: {enabled: true|false}".
         features:

@@ -1,0 +1,4 @@
+# The invokable command of the tests, for Symfony 7.3 and later only (before, #[AsCommand] needs a Command).
+services:
+    Vivace\FeatureFlagBundle\Tests\App\InvokableCommand\InvokableReportCommand:
+        autoconfigure: true

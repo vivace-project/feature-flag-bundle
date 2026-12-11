@@ -25,16 +25,22 @@ use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
  */
 final class FeatureFlagManager implements FeatureFlagManagerInterface
 {
+    /** @var array<string, Feature> */
+    private readonly array $features;
+
     /**
      * @param array<string, Feature>  $features      by name; "enabled" is resolved from the environment when the
      *                                               container creates the service
      * @param ?RoleHierarchyInterface $roleHierarchy the application's role hierarchy (SecurityBundle), if there is one
+     * @param ?EnvironmentOverrides   $overrides     the switches of the option "json_env", applied once, here
      */
     public function __construct(
-        private readonly array $features,
+        array $features,
         private readonly FeatureContextProviderInterface $contextProvider,
         private readonly ?RoleHierarchyInterface $roleHierarchy = null,
+        ?EnvironmentOverrides $overrides = null,
     ) {
+        $this->features = null === $overrides ? $features : $overrides->apply($features);
     }
 
     public function isEnabled(string $name, ?FeatureContext $context = null): bool

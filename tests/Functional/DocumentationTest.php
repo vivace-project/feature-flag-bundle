@@ -26,8 +26,10 @@ final class DocumentationTest extends FunctionalTestCase
      * The pages whose examples are verified: a moved or renamed page must fail here, not silently drop its checks.
      */
     private const VERIFIED = [
+        'doc/admin.rst',
         'doc/checking-features.rst',
         'doc/configuration.rst',
+        'doc/console.rst',
         'doc/extending.rst',
         'doc/gates.rst',
         'doc/novaway-migration.rst',

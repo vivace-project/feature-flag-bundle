@@ -57,6 +57,7 @@ final class ExtensionPointsTest extends FunctionalTestCase
         yield 'custom provider' => [Kernel::CUSTOM_PROVIDER, []];
         yield 'minimal' => [Kernel::MINIMAL, []];
         yield 'decorated manager' => [Kernel::FULL, ['decorated_manager.yaml']];
+        yield 'admin' => [Kernel::ADMIN, []];
     }
 
     /**
