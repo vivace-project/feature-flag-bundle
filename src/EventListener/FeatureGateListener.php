@@ -16,12 +16,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Vivace\FeatureFlagBundle\Attribute\FeatureDisabled;
 use Vivace\FeatureFlagBundle\Attribute\FeatureEnabled;
 use Vivace\FeatureFlagBundle\FeatureFlagManagerInterface;
+use Vivace\FeatureFlagBundle\Gate\FeatureConditions;
+use Vivace\FeatureFlagBundle\Http\RouteConditions;
 
 /**
- * Gates a controller on features, before it runs (kernel.controller): the route defaults "_feature_enabled" and
- * "_feature_disabled" (a name or a list of names) and the attributes #[FeatureEnabled] and #[FeatureDisabled] of the
- * controller's class, its parent classes and its method. All conditions must be met; the first one that is not ends
- * the request with a 404.
+ * Gates a controller on features, before it runs (kernel.controller): the conditions of the route (the route defaults
+ * "_feature_enabled" and "_feature_disabled", a name or a list of names, and the route resolvers; RouteConditions)
+ * and the attributes #[FeatureEnabled] and #[FeatureDisabled] of the controller's class, its parent classes and its
+ * method. All conditions must be met; the first one that is not ends the request with a 404. With the gate before
+ * the firewall (RouteGateListener) it checks the conditions of the route once more, now with the logged-in user.
  *
  * It gates the controller call only: whatever answers earlier (an authenticator on its check path, a fragment of
  * another route) is not covered, see "What a Gate Does Not Cover" in doc/gates.rst.
@@ -40,11 +43,6 @@ final class FeatureGateListener
     public const PRIORITY = -10001;
 
     /**
-     * The route default of novaway/feature-flag-bundle; left over after a migration it would no longer gate anything.
-     */
-    private const NOVAWAY_ROUTE_OPTION = '_features';
-
-    /**
      * @param \Closure(): FeatureFlagManagerInterface $features the manager, created only for a request with a gate:
      *                                                          an invalid feature configuration (e.g. broken JSON in
      *                                                          an environment variable) then fails only those
@@ -52,62 +50,21 @@ final class FeatureGateListener
      */
     public function __construct(
         private readonly \Closure $features,
+        private readonly RouteConditions $routes = new RouteConditions(),
     ) {
     }
 
     public function onKernelController(ControllerEvent $event): void
     {
-        $attributes = $event->getRequest()->attributes;
-        if ($attributes->has(self::NOVAWAY_ROUTE_OPTION)) {
-            throw new \LogicException(\sprintf('The route default "%s" of novaway/feature-flag-bundle is not supported; use "%s" and "%s" (see doc/novaway-migration.rst of vivace-project/feature-flag-bundle).', self::NOVAWAY_ROUTE_OPTION, self::ROUTE_ENABLED, self::ROUTE_DISABLED));
-        }
-
-        $enabled = $attributes->has(self::ROUTE_ENABLED) ? self::routeNames($attributes->get(self::ROUTE_ENABLED), self::ROUTE_ENABLED) : [];
-        $disabled = $attributes->has(self::ROUTE_DISABLED) ? self::routeNames($attributes->get(self::ROUTE_DISABLED), self::ROUTE_DISABLED) : [];
-        foreach (self::gateAttributes($event) as $attribute) {
-            if ($attribute instanceof FeatureEnabled) {
-                $enabled[] = $attribute->name;
-            } else {
-                $disabled[] = $attribute->name;
-            }
-        }
-
-        if ([] === $enabled && [] === $disabled) {
+        $conditions = [...$this->routes->of($event->getRequest()), ...self::gateAttributes($event)];
+        if ([] === $conditions) {
             return;
         }
 
-        $features = ($this->features)();
-        foreach ($enabled as $name) {
-            if (!$features->isEnabled($name)) {
-                throw new NotFoundHttpException(\sprintf('The feature "%s" is not enabled.', $name));
-            }
+        $unmet = FeatureConditions::firstUnmet(($this->features)(), $conditions);
+        if (null !== $unmet) {
+            throw new NotFoundHttpException(\sprintf('The feature "%s" is %s.', $unmet->name, $unmet instanceof FeatureEnabled ? 'not enabled' : 'enabled'));
         }
-        foreach ($disabled as $name) {
-            if ($features->isEnabled($name)) {
-                throw new NotFoundHttpException(\sprintf('The feature "%s" is enabled.', $name));
-            }
-        }
-    }
-
-    /**
-     * The feature names of a route default: one name or a non-empty list of names. Anything else, also null or an
-     * empty list, is an error in the routing configuration and must not silently open the route.
-     *
-     * @return list<string>
-     */
-    private static function routeNames(mixed $value, string $option): array
-    {
-        $names = \is_array($value) ? $value : [$value];
-        if ([] === $names || !array_is_list($names)) {
-            throw new \LogicException(\sprintf('The route default "%s" must be a feature name or a non-empty list of feature names, got %s.', $option, [] === $names ? 'an empty list' : 'a map'));
-        }
-        foreach ($names as $name) {
-            if (!\is_string($name) || '' === trim($name)) {
-                throw new \LogicException(\sprintf('The route default "%s" must be a feature name or a non-empty list of feature names, got %s.', $option, get_debug_type($name)));
-            }
-        }
-
-        return $names;
     }
 
     /**

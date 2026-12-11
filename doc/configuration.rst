@@ -256,6 +256,16 @@ These are all options and their defaults:
         # empty counts as {}, names that are not configured are ignored.
         json_env: null
 
+        # The gate of the routes: their defaults "_feature_enabled" and
+        # "_feature_disabled" and the route resolvers.
+        route_gate:
+            # Check the conditions of a route before the firewall, so that a
+            # route whose feature is off answers 404 to everybody instead of
+            # asking for a login first. A condition "enabled" of a feature with
+            # users, roles or groups is checked after the firewall only, with
+            # the user; the attributes of controllers as well.
+            before_firewall: false
+
         # Features by name (case-sensitive, used exactly as written).
         # "name: true|false" is short for "name: {enabled: true|false}".
         features:

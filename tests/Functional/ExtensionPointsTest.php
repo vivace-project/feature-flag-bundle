@@ -58,6 +58,7 @@ final class ExtensionPointsTest extends FunctionalTestCase
         yield 'minimal' => [Kernel::MINIMAL, []];
         yield 'decorated manager' => [Kernel::FULL, ['decorated_manager.yaml']];
         yield 'admin' => [Kernel::ADMIN, []];
+        yield 'route gate before the firewall' => [Kernel::FULL, ['before_firewall.yaml']];
     }
 
     /**

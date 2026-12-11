@@ -26,7 +26,8 @@ Table of Contents
 * :doc:`Checking Features </checking-features>` (the manager in PHP, explicit
   contexts, Twig functions)
 * :doc:`Gating Controllers and Routes </gates>` (controller attributes, route
-  defaults, what a gate does not cover)
+  defaults, a rule for many routes, the gate before the firewall, what a gate
+  does not cover)
 * :doc:`Gating Console Commands </console>` (attributes, a rule for many
   commands, ``debug:feature-flags``)
 * :doc:`Gating Admins </admin>` (attributes on admin classes, a rule for many

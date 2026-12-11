@@ -35,9 +35,10 @@ While a condition is not met:
 **Its routes answer 404.**
     A global admin extension adds the conditions to every route of the admin as
     the route defaults ``_feature_enabled`` and ``_feature_disabled``, which the
-    :doc:`gate of the routes </gates>` checks before the controller runs. The
-    security handler alone would answer 403 and so reveal the admin. Route
-    defaults that are already there are kept.
+    :doc:`gate of the routes </gates>` checks before the controller runs, with
+    the option :ref:`route_gate.before_firewall <feature-flag-before-firewall>`
+    before the login as well. The security handler alone would answer 403 and
+    so reveal the admin. Route defaults that are already there are kept.
 
 **Child admins follow their parent.**
     The Vivace admin registers a child admin twice, below its parent and on its

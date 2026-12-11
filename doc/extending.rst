@@ -92,4 +92,6 @@ numeric identifiers are errors; ``_features``, ``~`` and ``[]`` as route
 defaults are errors; gate attributes of parent classes apply; a global flag
 never reads the security token, and nothing creates the manager before a
 feature is checked; ``json_env`` accepts only booleans and ignores names that
-are not configured; a child admin takes the conditions of its parents.
+are not configured; a child admin takes the conditions of its parents; the gate
+before the firewall is optional and leaves ``_feature_enabled`` of targeted
+features and the attributes of controllers to the gate before the controller.

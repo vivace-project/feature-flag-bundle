@@ -30,7 +30,13 @@ final class ConfigurationTest extends TestCase
 
     public function testWithoutConfigurationThereAreNoFeatures(): void
     {
-        self::assertSame(['json_env' => null, 'features' => []], self::process([]));
+        self::assertSame(['json_env' => null, 'route_gate' => ['before_firewall' => false], 'features' => []], self::process([]));
+    }
+
+    public function testTheRouteGateCanCheckBeforeTheFirewall(): void
+    {
+        self::assertTrue(self::process(['route_gate' => ['before_firewall' => true]])['route_gate']['before_firewall']);
+        self::assertFalse(self::process(['route_gate' => null])['route_gate']['before_firewall']);
     }
 
     public function testJsonEnvNamesAVariable(): void
@@ -120,6 +126,9 @@ final class ConfigurationTest extends TestCase
         yield 'json_env with a processor' => [['json_env' => 'json:APP_FEATURES'], '"json_env" must be the name of an environment variable'];
         yield 'json_env as %env()%' => [['json_env' => '%env(APP_FEATURES)%'], '"json_env" must be the name of an environment variable'];
         yield 'json_env not a string' => [['json_env' => 1], '"json_env" must be the name of an environment variable'];
+        yield 'before_firewall null' => [['route_gate' => ['before_firewall' => null]], 'path "vivace_feature_flag.route_gate.before_firewall"'];
+        yield 'before_firewall string' => [['route_gate' => ['before_firewall' => 'yes']], 'Invalid type for path "vivace_feature_flag.route_gate.before_firewall". Expected "bool'];
+        yield 'route_gate unknown option' => [['route_gate' => ['priority' => 20]], 'Unrecognized option "priority" under "vivace_feature_flag.route_gate"'];
     }
 
     /**

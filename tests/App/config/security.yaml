@@ -14,3 +14,10 @@ security:
             stateless: true
             http_basic: ~
             provider: users
+            # answers on /login-check before any controller, like form_login on its check path
+            custom_authenticators:
+                - Vivace\FeatureFlagBundle\Tests\App\Security\LoginCheckAuthenticator
+
+    access_control:
+        # the routes of the gate before the firewall (config/test_routes.yaml)
+        - { path: ^/protected/, roles: IS_AUTHENTICATED }

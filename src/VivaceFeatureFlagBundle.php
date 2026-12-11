@@ -29,6 +29,9 @@ use Vivace\FeatureFlagBundle\Console\CommandFeatureResolverInterface;
 use Vivace\FeatureFlagBundle\Console\DebugFeatureFlagsCommand;
 use Vivace\FeatureFlagBundle\EventListener\CommandGateListener;
 use Vivace\FeatureFlagBundle\EventListener\FeatureGateListener;
+use Vivace\FeatureFlagBundle\EventListener\RouteGateListener;
+use Vivace\FeatureFlagBundle\Http\RouteConditions;
+use Vivace\FeatureFlagBundle\Http\RouteFeatureResolverInterface;
 use Vivace\FeatureFlagBundle\Security\TokenStorageContextProvider;
 use Vivace\FeatureFlagBundle\Twig\FeatureFlagExtension;
 
@@ -50,6 +53,9 @@ final class VivaceFeatureFlagBundle extends AbstractBundle
     /** The tag of the AdminFeatureResolverInterface services (autoconfigured). */
     public const ADMIN_RESOLVER_TAG = 'vivace_feature_flag.admin_resolver';
 
+    /** The tag of the RouteFeatureResolverInterface services (autoconfigured). */
+    public const ROUTE_RESOLVER_TAG = 'vivace_feature_flag.route_resolver';
+
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
@@ -60,6 +66,23 @@ final class VivaceFeatureFlagBundle extends AbstractBundle
                     ->validate()
                         ->ifTrue(static fn (mixed $name): bool => null !== $name && (!\is_string($name) || 1 !== preg_match('/^\w+$/D', $name)))
                         ->thenInvalid('"json_env" must be the name of an environment variable (letters, digits, underscores), got %s.')
+                    ->end()
+                ->end()
+                ->arrayNode('route_gate')
+                    ->info('The gate of the routes: their defaults "_feature_enabled" and "_feature_disabled" and the route resolvers.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('before_firewall')
+                            ->info('Check the conditions of a route before the firewall (kernel.request, after the router), so a route whose feature is off answers 404 to everybody instead of asking for a login first. A condition "enabled" of a feature with users, roles or groups is checked after the firewall only, with the user; the attributes of controllers as well.')
+                            ->defaultFalse()
+                            // null is an error, not true (the default equivalent of a boolean node); Symfony 6.4
+                            // rejects it by type, later versions by the rule
+                            ->treatNullLike(null)
+                            ->validate()
+                                ->ifNull()
+                                ->thenInvalid('"before_firewall" must be true or false, got null.')
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode('features')
@@ -162,10 +185,24 @@ final class VivaceFeatureFlagBundle extends AbstractBundle
             ->args([service('security.token_storage')->nullOnInvalid()]);
         $services->alias(FeatureContextProviderInterface::class, 'vivace_feature_flag.context_provider');
 
-        // the gate and the Twig functions get the manager as a closure: it is created only when a feature is checked
+        // the gates and the Twig functions get the manager as a closure: it is created only when a feature is checked;
+        // the conditions of a route (defaults and resolvers of the project) are collected once per request for both gates
+        $builder->registerForAutoconfiguration(RouteFeatureResolverInterface::class)
+            ->addTag(self::ROUTE_RESOLVER_TAG);
+        $services->set('vivace_feature_flag.route_conditions', RouteConditions::class)
+            ->args([tagged_iterator(self::ROUTE_RESOLVER_TAG)]);
         $services->set('vivace_feature_flag.gate_listener', FeatureGateListener::class)
-            ->args([service_closure(FeatureFlagManagerInterface::class)])
+            ->args([service_closure(FeatureFlagManagerInterface::class), service('vivace_feature_flag.route_conditions')])
             ->tag('kernel.event_listener', ['event' => KernelEvents::CONTROLLER, 'method' => 'onKernelController', 'priority' => FeatureGateListener::PRIORITY]);
+
+        // before the firewall there is no user: "enabled" of a feature with users, roles or groups waits for the gate above
+        $routeGate = $config['route_gate'];
+        if (\is_array($routeGate) && true === ($routeGate['before_firewall'] ?? false)) {
+            $targeted = array_keys(array_filter($configured, static fn (array $feature): bool => [] !== $feature['users'] || [] !== $feature['roles'] || [] !== $feature['groups']));
+            $services->set('vivace_feature_flag.route_gate_listener', RouteGateListener::class)
+                ->args([service_closure(FeatureFlagManagerInterface::class), service('vivace_feature_flag.route_conditions'), array_map('strval', $targeted)])
+                ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => RouteGateListener::PRIORITY]);
+        }
 
         // the command gate needs symfony/console; resolvers of the project are found by autoconfiguration
         if (class_exists(ConsoleEvents::class)) {

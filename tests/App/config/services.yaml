@@ -27,3 +27,5 @@ services:
         resource: '../Command/'
 
     Vivace\FeatureFlagBundle\Tests\App\Security\UserProvider: ~
+
+    Vivace\FeatureFlagBundle\Tests\App\Security\LoginCheckAuthenticator: ~
