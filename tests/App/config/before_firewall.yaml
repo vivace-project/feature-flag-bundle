@@ -1,0 +1,4 @@
+# config/packages/vivace_feature_flag.yaml
+vivace_feature_flag:
+    route_gate:
+        before_firewall: true

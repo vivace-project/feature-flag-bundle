@@ -1,0 +1,4 @@
+admin_area:
+    resource: .
+    type: vivace_admin
+    prefix: /admin

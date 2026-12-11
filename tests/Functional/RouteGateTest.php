@@ -72,6 +72,22 @@ final class RouteGateTest extends FunctionalTestCase
     }
 
     /**
+     * With the gate before the firewall the results are the same: it checks the route first, the gate before the
+     * controller checks everything again.
+     *
+     * @param array<string, bool> $features
+     */
+    #[DataProvider('requests')]
+    public function testGatesTheSameBeforeTheFirewall(string $path, array $features, int $status): void
+    {
+        self::setAppFeatures($features);
+        $client = self::createClient(['config' => ['before_firewall.yaml']]);
+
+        self::assertSame($status, self::get($client, $path));
+        self::assertCount(200 === $status ? 1 : 0, ExecutionLog::$actions, 'the controller ran or not');
+    }
+
+    /**
      * @return iterable<string, array{string, string}>
      */
     public static function invalidRoutes(): iterable

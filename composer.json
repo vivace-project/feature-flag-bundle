@@ -40,11 +40,14 @@
         "symfony/twig-bundle": "^7.4 || ^8.0",
         "symfony/uid": "^7.4 || ^8.0",
         "symfony/yaml": "^7.4 || ^8.0",
-        "twig/twig": "^3.12"
+        "twig/twig": "^3.12",
+        "vivace-project/admin-bundle": "^1.0"
     },
     "suggest": {
+        "symfony/console": "Gates console commands on features and adds the command debug:feature-flags",
         "symfony/security-bundle": "Targets features at the logged-in user and their roles (with the role hierarchy)",
-        "symfony/twig-bundle": "Adds the Twig functions feature_enabled() and feature_disabled()"
+        "symfony/twig-bundle": "Adds the Twig functions feature_enabled() and feature_disabled()",
+        "vivace-project/admin-bundle": "Hides and closes the admins of the Vivace admin whose features are off"
     },
     "autoload": {
         "psr-4": {

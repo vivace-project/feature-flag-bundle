@@ -1,0 +1,2 @@
+vivace_feature_flag:
+    json_env: 'APP_FEATURES:json'

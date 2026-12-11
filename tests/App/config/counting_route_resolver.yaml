@@ -1,0 +1,3 @@
+services:
+    Vivace\FeatureFlagBundle\Tests\App\Http\CountingRouteResolver:
+        autoconfigure: true

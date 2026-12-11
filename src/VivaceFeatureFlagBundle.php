@@ -13,17 +13,31 @@ namespace Vivace\FeatureFlagBundle;
 
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Twig\Extension\AbstractExtension;
+use Vivace\AdminBundle\Security\Handler\SecurityHandlerInterface;
+use Vivace\FeatureFlagBundle\Admin\AdminConditions;
+use Vivace\FeatureFlagBundle\Admin\AdminFeatureResolverInterface;
+use Vivace\FeatureFlagBundle\Admin\FeatureAdminExtension;
+use Vivace\FeatureFlagBundle\Admin\FeatureSecurityHandler;
+use Vivace\FeatureFlagBundle\Console\CommandFeatureResolverInterface;
+use Vivace\FeatureFlagBundle\Console\DebugFeatureFlagsCommand;
+use Vivace\FeatureFlagBundle\EventListener\CommandGateListener;
 use Vivace\FeatureFlagBundle\EventListener\FeatureGateListener;
+use Vivace\FeatureFlagBundle\EventListener\RouteGateListener;
+use Vivace\FeatureFlagBundle\Http\RouteConditions;
+use Vivace\FeatureFlagBundle\Http\RouteFeatureResolverInterface;
 use Vivace\FeatureFlagBundle\Security\TokenStorageContextProvider;
 use Vivace\FeatureFlagBundle\Twig\FeatureFlagExtension;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
 
 /**
  * Feature flags from the configuration (vivace_feature_flag.features): global on/off, optionally from the
@@ -33,10 +47,44 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service_c
  */
 final class VivaceFeatureFlagBundle extends AbstractBundle
 {
+    /** The tag of the CommandFeatureResolverInterface services (autoconfigured). */
+    public const COMMAND_RESOLVER_TAG = 'vivace_feature_flag.command_resolver';
+
+    /** The tag of the AdminFeatureResolverInterface services (autoconfigured). */
+    public const ADMIN_RESOLVER_TAG = 'vivace_feature_flag.admin_resolver';
+
+    /** The tag of the RouteFeatureResolverInterface services (autoconfigured). */
+    public const ROUTE_RESOLVER_TAG = 'vivace_feature_flag.route_resolver';
+
     public function configure(DefinitionConfigurator $definition): void
     {
         $definition->rootNode()
             ->children()
+                ->scalarNode('json_env')
+                    ->info('Name of an environment variable with a JSON object of feature names and booleans (e.g. APP_FEATURES). A name in it replaces "enabled" of that feature, read when the container creates the manager; missing or empty counts as {}, names that are not configured are ignored.')
+                    ->defaultNull()
+                    ->validate()
+                        ->ifTrue(static fn (mixed $name): bool => null !== $name && (!\is_string($name) || 1 !== preg_match('/^\w+$/D', $name)))
+                        ->thenInvalid('"json_env" must be the name of an environment variable (letters, digits, underscores), got %s.')
+                    ->end()
+                ->end()
+                ->arrayNode('route_gate')
+                    ->info('The gate of the routes: their defaults "_feature_enabled" and "_feature_disabled" and the route resolvers.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('before_firewall')
+                            ->info('Check the conditions of a route before the firewall (kernel.request, after the router), so a route whose feature is off answers 404 to everybody instead of asking for a login first. A condition "enabled" of a feature with users, roles or groups is checked after the firewall only, with the user; the attributes of controllers as well.')
+                            ->defaultFalse()
+                            // null is an error, not true (the default equivalent of a boolean node); Symfony 6.4
+                            // rejects it by type, later versions by the rule
+                            ->treatNullLike(null)
+                            ->validate()
+                                ->ifNull()
+                                ->thenInvalid('"before_firewall" must be true or false, got null.')
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('features')
                     ->info('Features by name (case-sensitive, used exactly as written). "name: true|false" is short for "name: {enabled: true|false}".')
                     // keep the names as written: by default the config component turns "-" into "_" in keys
@@ -116,11 +164,19 @@ final class VivaceFeatureFlagBundle extends AbstractBundle
 
         $services = $container->services();
 
+        // the variable is read when the manager is created; "default::" makes a missing or empty one null
+        $jsonEnv = $config['json_env'];
+        if (\is_string($jsonEnv)) {
+            $services->set('vivace_feature_flag.environment_overrides', EnvironmentOverrides::class)
+                ->args([$jsonEnv, \sprintf('%%env(default::%s)%%', $jsonEnv)]);
+        }
+
         $services->set('vivace_feature_flag.manager', FeatureFlagManager::class)
             ->args([
                 $features,
                 service(FeatureContextProviderInterface::class),
                 service('security.role_hierarchy')->nullOnInvalid(),
+                \is_string($jsonEnv) ? service('vivace_feature_flag.environment_overrides') : null,
             ]);
         $services->alias(FeatureFlagManagerInterface::class, 'vivace_feature_flag.manager');
 
@@ -129,10 +185,53 @@ final class VivaceFeatureFlagBundle extends AbstractBundle
             ->args([service('security.token_storage')->nullOnInvalid()]);
         $services->alias(FeatureContextProviderInterface::class, 'vivace_feature_flag.context_provider');
 
-        // the gate and the Twig functions get the manager as a closure: it is created only when a feature is checked
+        // the gates and the Twig functions get the manager as a closure: it is created only when a feature is checked;
+        // the conditions of a route (defaults and resolvers of the project) are collected once per request for both gates
+        $builder->registerForAutoconfiguration(RouteFeatureResolverInterface::class)
+            ->addTag(self::ROUTE_RESOLVER_TAG);
+        $services->set('vivace_feature_flag.route_conditions', RouteConditions::class)
+            ->args([tagged_iterator(self::ROUTE_RESOLVER_TAG)]);
         $services->set('vivace_feature_flag.gate_listener', FeatureGateListener::class)
-            ->args([service_closure(FeatureFlagManagerInterface::class)])
+            ->args([service_closure(FeatureFlagManagerInterface::class), service('vivace_feature_flag.route_conditions')])
             ->tag('kernel.event_listener', ['event' => KernelEvents::CONTROLLER, 'method' => 'onKernelController', 'priority' => FeatureGateListener::PRIORITY]);
+
+        // before the firewall there is no user: "enabled" of a feature with users, roles or groups waits for the gate above
+        $routeGate = $config['route_gate'];
+        if (\is_array($routeGate) && true === ($routeGate['before_firewall'] ?? false)) {
+            $targeted = array_keys(array_filter($configured, static fn (array $feature): bool => [] !== $feature['users'] || [] !== $feature['roles'] || [] !== $feature['groups']));
+            $services->set('vivace_feature_flag.route_gate_listener', RouteGateListener::class)
+                ->args([service_closure(FeatureFlagManagerInterface::class), service('vivace_feature_flag.route_conditions'), array_map('strval', $targeted)])
+                ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'onKernelRequest', 'priority' => RouteGateListener::PRIORITY]);
+        }
+
+        // the command gate needs symfony/console; resolvers of the project are found by autoconfiguration
+        if (class_exists(ConsoleEvents::class)) {
+            $builder->registerForAutoconfiguration(CommandFeatureResolverInterface::class)
+                ->addTag(self::COMMAND_RESOLVER_TAG);
+            $services->set('vivace_feature_flag.command_gate_listener', CommandGateListener::class)
+                ->args([service_closure(FeatureFlagManagerInterface::class), tagged_iterator(self::COMMAND_RESOLVER_TAG)])
+                ->tag('kernel.event_listener', ['event' => ConsoleEvents::COMMAND, 'method' => 'onConsoleCommand', 'priority' => CommandGateListener::PRIORITY]);
+
+            // lazy: the environment variables are resolved only when the command runs
+            $services->set('vivace_feature_flag.debug_command', DebugFeatureFlagsCommand::class)
+                ->args([$configured, \is_string($jsonEnv) ? service('vivace_feature_flag.environment_overrides') : null])
+                ->tag('console.command', ['command' => DebugFeatureFlagsCommand::NAME, 'description' => 'Show the feature flags with their values in this environment']);
+        }
+
+        // the bridge to VivaceAdminBundle: without the bundle the decorator is removed (nothing to decorate) and the admin
+        // extension is not collected, so an installed but unused package changes nothing
+        if (interface_exists(SecurityHandlerInterface::class)) {
+            $builder->registerForAutoconfiguration(AdminFeatureResolverInterface::class)
+                ->addTag(self::ADMIN_RESOLVER_TAG);
+            $services->set('vivace_feature_flag.admin.admin_conditions', AdminConditions::class)
+                ->args([tagged_iterator(self::ADMIN_RESOLVER_TAG), service_closure('vivace.admin.pool')]);
+            $services->set('vivace_feature_flag.admin.security_handler', FeatureSecurityHandler::class)
+                ->decorate('vivace.admin.security.handler', null, 0, ContainerInterface::IGNORE_ON_INVALID_REFERENCE)
+                ->args([service('.inner'), service('vivace_feature_flag.admin.admin_conditions'), service_closure(FeatureFlagManagerInterface::class)]);
+            $services->set('vivace_feature_flag.admin.admin_extension', FeatureAdminExtension::class)
+                ->args([service('vivace_feature_flag.admin.admin_conditions')])
+                ->tag('vivace.admin.extension', ['global' => true]);
+        }
 
         // the extension needs twig/twig; without TwigBundle the tag is simply not collected
         if (class_exists(AbstractExtension::class)) {

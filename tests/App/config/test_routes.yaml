@@ -100,3 +100,43 @@ twig_fragment:
     controller: Symfony\Bundle\FrameworkBundle\Controller\TemplateController
     defaults:
         template: fragment.html.twig
+
+# App\Feature\ModuleRouteResolver gates it on module.billing
+billing_invoices:
+    path: /billing/invoices
+    controller: App\Controller\Billing\InvoiceController
+
+# Behind the firewall (config/security.yaml: ^/protected/ needs a login), for the gate before the firewall.
+protected_enabled:
+    path: /protected/enabled
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: toggleA
+
+protected_disabled:
+    path: /protected/disabled
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_disabled: toggleB
+
+protected_targeted:
+    path: /protected/targeted
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: forAlice
+
+protected_billing:
+    path: /protected/billing/invoices
+    controller: App\Controller\Billing\InvoiceController
+
+# class attribute toggleA, method attribute toggleB
+protected_attributes:
+    path: /protected/attributes
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\ClassGatedController::classAndMethodEnabled
+
+# the check path of Tests\App\Security\LoginCheckAuthenticator, which answers before any controller
+login_check:
+    path: /login-check
+    controller: Vivace\FeatureFlagBundle\Tests\App\Controller\PlainController
+    defaults:
+        _feature_enabled: globalOff

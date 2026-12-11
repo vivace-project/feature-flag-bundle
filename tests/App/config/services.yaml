@@ -9,7 +9,8 @@ services:
 
     App\:
         resource: '../src/'
-        exclude: '../src/Entity/'
+        # the admin is registered by config/admin.yaml, in the variant with the admin only
+        exclude: ['../src/Entity/', '../src/Admin/']
 
     App\Controller\:
         resource: '../src/Controller/'
@@ -22,4 +23,9 @@ services:
         resource: '../Controller/'
         tags: ['controller.service_arguments']
 
+    Vivace\FeatureFlagBundle\Tests\App\Command\:
+        resource: '../Command/'
+
     Vivace\FeatureFlagBundle\Tests\App\Security\UserProvider: ~
+
+    Vivace\FeatureFlagBundle\Tests\App\Security\LoginCheckAuthenticator: ~

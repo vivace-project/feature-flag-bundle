@@ -81,13 +81,17 @@ every check. It does not include:
 * percentage rollouts, schedules, A/B tests or block lists;
 * a kill switch that wins over the targeting, or dependencies between
   features;
-* auditing, expressions (also no Expression Language functions), a console
-  command or a profiler panel for the features;
-* configurable exceptions for the gates, which always answer 404.
+* auditing, expressions (also no Expression Language functions), a profiler
+  panel, or commands that change features;
+* configurable exceptions for the gates, which always answer 404 (113 for
+  console commands).
 
 Some behavior is decided and documented rather than configurable: a later
 configuration file replaces a feature as a whole; ``~`` for ``enabled`` and
 numeric identifiers are errors; ``_features``, ``~`` and ``[]`` as route
 defaults are errors; gate attributes of parent classes apply; a global flag
 never reads the security token, and nothing creates the manager before a
-feature is checked.
+feature is checked; ``json_env`` accepts only booleans and ignores names that
+are not configured; a child admin takes the conditions of its parents; the gate
+before the firewall is optional and leaves ``_feature_enabled`` of targeted
+features and the attributes of controllers to the gate before the controller.

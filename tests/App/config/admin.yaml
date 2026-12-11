@@ -1,0 +1,40 @@
+# The variant "admin": VivaceAdminBundle with four admins on the stub model layer (no database). The no-op security
+# handler grants everything, so what the bridge takes away is all that is missing.
+vivace_admin:
+    title: 'Feature flags'
+    security:
+        handler: vivace.admin.security.handler.noop
+
+framework:
+    form: true
+    translator: { fallbacks: ['en'] }
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubModelLayer: ~
+    Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubFieldDescriptionFactory: ~
+    vivace.admin.manager.stub: '@Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubModelLayer'
+    vivace.admin.data_source.stub: '@Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubModelLayer'
+    vivace.admin.field_description_factory.stub: '@Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubFieldDescriptionFactory'
+    vivace.admin.builder.stub_form: '@Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubModelLayer'
+    vivace.admin.builder.stub_show: '@Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubModelLayer'
+    vivace.admin.builder.stub_list: '@Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubModelLayer'
+    vivace.admin.builder.stub_datagrid: '@Vivace\FeatureFlagBundle\Tests\App\AdminStub\StubModelLayer'
+
+    admin.report:
+        class: App\Admin\ReportAdmin
+        tags: [{ name: vivace.admin, manager_type: stub, model_class: Vivace\FeatureFlagBundle\Tests\App\AdminStub\Entity\Report, label: Reports, group: Reporting }]
+        calls:
+            - [addChild, ['@admin.report_comment', 'report']]
+    admin.report_comment:
+        class: Vivace\FeatureFlagBundle\Tests\App\AdminStub\ReportCommentAdmin
+        tags: [{ name: vivace.admin, manager_type: stub, model_class: Vivace\FeatureFlagBundle\Tests\App\AdminStub\Entity\ReportComment, label: Comments, show_in_dashboard: false }]
+    admin.invoice:
+        class: Vivace\FeatureFlagBundle\Tests\App\AdminStub\InvoiceAdmin
+        tags: [{ name: vivace.admin, manager_type: stub, model_class: Vivace\FeatureFlagBundle\Tests\App\AdminStub\Entity\Billing\Invoice, label: Invoices, group: Billing }]
+    admin.note:
+        class: Vivace\FeatureFlagBundle\Tests\App\AdminStub\NoteAdmin
+        tags: [{ name: vivace.admin, manager_type: stub, model_class: Vivace\FeatureFlagBundle\Tests\App\AdminStub\Entity\Note, label: Notes, group: Reporting }]
